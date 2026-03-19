@@ -79,7 +79,7 @@ class RegistrationPage:
         return self
 
     def upload_picture(self):
-        file_path = (Path(__file__).parent.parent / 'demoqa_test/resources/artGalery.png')
+        file_path = (Path(__file__).parent.parent / 'resources/artGalery.png')
         self.picture.send_keys(str(file_path.resolve()))
         return self
 

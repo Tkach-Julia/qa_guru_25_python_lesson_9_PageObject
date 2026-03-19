@@ -1,4 +1,4 @@
-from demoqa_test.registration_page import RegistrationPage
+from demoqa_test.pages.registration_page import RegistrationPage
 
 
 registration_page = RegistrationPage()

@@ -3,6 +3,8 @@ from pathlib import Path
 from selene import browser, have, be, by
 from selenium.webdriver.support.select import Select
 
+from demoqa_test.models.user_data import UserData
+
 
 class RegistrationPage:
     def __init__(self):
@@ -19,37 +21,18 @@ class RegistrationPage:
         self.state = browser.element("#state")
         self.city = browser.element("#city")
         self.submit_button = browser.element("#submit")
-        self.modal_table = browser.element('.table')
+        self.modal_table = browser.element('#example-modal-sizes-title-lg')
         self.registered_user_data = browser.element('.table').all('td').even
 
     def open(self):
         browser.open("https://demoqa.com/automation-practice-form")
         return self
 
-    def fill_first_name(self, value: str):
-        self.first_name.type(value)
-        return self
-
-    def fill_last_name(self, value: str):
-        self.last_name.type(value)
-        return self
-
-    def fill_email(self, value: str):
-        self.email.type(value)
-        return self
-
-    def select_female_gender(self):
-        self.gender_female.click()
-        return self
-
-    def fill_mobile(self, value: str):
-        self.mobile.type(value)
-        return self
-
     def fill_date_of_birth(self, date_string: str):
         self.date_of_birth.click()
 
-        day, month_abbr, year = date_string.split()
+        day, rest = date_string.split()
+        month_abbr, year = rest.split(',')
 
         year_dropdown = browser.element('.react-datepicker__year-select')()
         Select(year_dropdown).select_by_visible_text(year)
@@ -70,67 +53,43 @@ class RegistrationPage:
 
         return self
 
-    def select_subjects(self, value: str):
-        self.subjects.type(value).press_enter()
-        return self
-
-    def select_hobby_reading(self):
+    def fill(self, user: UserData):
+        self.first_name.type(user.first_name)
+        self.last_name.type(user.last_name)
+        self.email.type(user.email)
+        self.gender_female.click()
+        self.mobile.type(user.phone)
+        self.fill_date_of_birth(user.date_of_birth)
+        self.subjects.type(user.subjects).press_enter()
         self.hobby_reading.click()
-        return self
-
-    def upload_picture(self):
-        file_path = (Path(__file__).parent.parent / 'demoqa_test/resources/artGalery.png')
-        self.picture.send_keys(str(file_path.resolve()))
-        return self
-
-    def fill_address(self, value: str):
-        self.current_address.type(value).press_enter()
-        return self
-
-    def select_state(self, value: str):
+        self.picture.send_keys(str(user.picture.resolve()))
+        self.current_address.type(user.address).press_enter()
         self.state.with_(timeout=browser.config.timeout * 2).click()
-        self.state.element(by.text(value)).click()
-        return self
-
-    def select_city(self, value: str):
+        self.state.element(by.text(user.state)).click()
         self.city.click()
-        self.city.element(by.text(value)).click()
+        self.city.element(by.text(user.city)).click()
         return self
 
-    def submit(self):
+    def register(self, user: UserData):
+        self.fill(user)
         self.submit_button.click()
         return self
 
-    def verify_modal_table(self):
-        self.modal_table.should(be.visible)
-        return self
-
-    def verify_registered_user_data(
-            self,
-            full_name: str,
-            email: str,
-            gender: str,
-            mobile: str,
-            date_of_birth: str,
-            subjects: str,
-            hobbies_reading: str,
-            current_address: str,
-            state_city: str,
-            picture="artGalery.png",
-    ):
-        expected_data = [
-            full_name,
-            email,
-            gender,
-            mobile,
-            date_of_birth,
-            subjects,
-            hobbies_reading,
-            picture,
-            current_address,
-            state_city
-        ]
-        for i, element in enumerate(self.registered_user_data):
-            element.should(have.text(expected_data[i]))
-
-        return self
+    def should_have_registered(self, user: UserData):
+        self.modal_table.should(
+            have.exact_text('Thanks for submitting the form')
+        )
+        self.registered_user_data.should(
+            have.exact_texts(
+                f'{user.first_name} {user.last_name}',
+                f'{user.email}',
+                f'{user.gender}',
+                f'{user.phone}',
+                f'10 March,1990',
+                f'{user.subjects}',
+                f'{user.hobby}',
+                f'artGalery.png',
+                f'{user.address}',
+                f'{user.state} {user.city}',
+            )
+        )
